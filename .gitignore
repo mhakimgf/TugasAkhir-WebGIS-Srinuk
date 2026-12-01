@@ -1,0 +1,18 @@
+# Python & environment
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# GEE temporary extraction checkpoints
+data/processed/checkpoints_full_delanggu/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

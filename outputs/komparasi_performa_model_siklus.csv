@@ -1,0 +1,7 @@
+Model,Kategori,Akurasi (%),Precision Weighted (%),Recall Weighted (%),F1-Score Weighted (%),Srinuk Precision (%),Srinuk Recall (%),Srinuk F1-Score (%)
+"KNN-DTW Standar (Vico Baseline r=4, k=5)",Shape-based (Standard DTW),55.95,53.56,55.95,54.51,31.15,24.68,27.54
+KNN-Euclidean (k=5),Shape-based (Euclidean),54.19,51.29,54.19,52.45,27.12,20.78,23.53
+Random Forest (Kurva Saja),Machine Learning (Curve Only),60.35,55.65,60.35,56.75,34.88,19.48,25.0
+Random Forest + Metrik Fenologi,Phenology-Enriched,59.03,53.72,59.03,55.15,30.95,16.88,21.85
+Random Forest Agro-Fenologi,Full Agro-Phenology,85.9,85.81,85.9,85.58,84.62,71.43,77.46
+Agro-Phenological KNN-DTW (TWDTW Hakim),Agro-DTW (Novelty Skripsi),90.31,91.35,90.31,90.47,80.22,94.81,86.9

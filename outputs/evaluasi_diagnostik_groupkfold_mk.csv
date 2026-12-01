@@ -1,0 +1,5 @@
+Model,Kategori,Akurasi (%),Precision Weighted (%),Recall Weighted (%),F1-Score Weighted (%),Srinuk Precision (%),Srinuk Recall (%),Srinuk F1-Score (%)
+KNN-DTW Standar (StratifiedGroupKFold cluster_id),GroupKFold (Anti-Leakage),55.95,52.87,55.95,54.04,29.82,22.08,25.37
+Agro-TWDTW Hakim (StratifiedGroupKFold cluster_id),GroupKFold (Anti-Leakage),89.43,90.27,89.43,89.59,79.78,92.21,85.54
+KNN-DTW Standar (Subset MK-Only),MK-Only (n=95),73.68,64.47,73.68,68.77,79.55,90.91,84.85
+Agro-TWDTW Hakim (Subset MK-Only),MK-Only (n=95),73.68,64.47,73.68,68.77,79.55,90.91,84.85

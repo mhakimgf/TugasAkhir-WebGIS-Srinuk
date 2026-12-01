@@ -1,0 +1,19 @@
+.material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      vertical-align: middle; user-select: none;
+    }
+    html, body { height: 100%; overflow: hidden; }
+    #map { width: 100%; height: 100%; background: #090D16; }
+    .leaflet-popup-content-wrapper {
+      background: rgba(15, 23, 42, 0.96) !important;
+      border: 1px solid #334155 !important;
+      border-radius: 10px !important;
+      color: #F8FAFC !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65) !important;
+      padding: 2px !important;
+    }
+    .leaflet-popup-tip { background: #0F172A !important; }
+    .leaflet-popup-close-button { color: #94A3B8 !important; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #090D16; }
+    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }

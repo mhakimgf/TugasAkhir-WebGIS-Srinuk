@@ -1,0 +1,3 @@
+Sumber_Profil_2024,Jumlah_Klaster_GT,Amplitudo_Min,EVI_Max_Min,Akurasi (%),Precision_Sawah (%),Recall_Sawah (%),F1_Sawah (%),TP,TN,FP,FN
+Deret Waktu Murni 2024 (Savitzky-Golay),49,0.18,0.38,69.39,56.25,94.74,70.59,18,16,14,1
+Komposit 8-Interval MK 2024 (Cache Inferensi),49,0.18,0.38,69.39,62.5,52.63,57.14,10,24,6,9

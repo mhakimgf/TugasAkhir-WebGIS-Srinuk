@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRINUK-GIS — Pemetaan Spasial Padi Rojolele Srinuk (Klaten)</title>
+
+  <!-- Tailwind CSS & Stitch Design System Tokens -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'ground': '#090D16',
+            'surface': '#0F172A',
+            'surface-container': '#131C31',
+            'surface-container-high': '#1E293B',
+            'on-surface': '#F8FAFC',
+            'on-surface-variant': '#94A3B8',
+            'outline': '#1E293B',
+            'outline-subtle': '#334155',
+            'primary': '#10B981',
+            'primary-container': '#003824',
+            'secondary': '#F59E0B',
+            'tertiary': '#38BDF8',
+            'non-sawah-slate': '#64748B',
+          },
+          fontFamily: {
+            'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'mono': ['"JetBrains Mono"', 'monospace'],
+          },
+        }
+      }
+    };
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@200..600,0..1&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet.js & Chart.js -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="bg-ground text-on-surface font-body antialiased selection:bg-primary selection:text-ground">
+
+  <div id="app-root" class="h-screen w-screen flex flex-col bg-ground overflow-hidden">
+
+    <!-- 1. TOP HEADER BAR (52px) -->
+    <header class="h-[52px] shrink-0 bg-surface border-b border-outline px-3 flex items-center justify-between gap-3 z-30">
+      <div class="flex items-center gap-2.5">
+        <button id="btn-toggle-legend" type="button" title="Tampilkan/Sembunyikan Legenda"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-[6px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors">
+          <span class="material-symbols-outlined text-[19px]">menu</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <h1 class="font-headline font-bold text-[17px] tracking-tight text-on-surface whitespace-nowrap">SRINUK-GIS</h1>
+          <span id="header-acc-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container/80 border border-primary/40 text-primary font-mono text-[10px] font-semibold">
+            Agro-TWDTW
+          </span>
+        </div>
+      </div>
+
+      <!-- Header Right Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Cluster Search -->
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2.5 pointer-events-none">search</span>
+          <input id="cluster-search" type="search" placeholder="Cari ID Klaster..."
+            class="w-36 sm:w-44 h-8 bg-ground border border-outline rounded-[6px] pl-8 pr-2.5 text-[12px] font-mono text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0" />
+        </div>
+
+        <!-- Export Menu -->
+        <div class="relative">
+          <button id="btn-export-menu" type="button" title="Unduh Data GeoJSON / CSV"
+            class="inline-flex items-center justify-center h-8 px-2.5 gap-1.5 rounded-[6px] bg-ground border border-outline text-on-surface-variant hover:text-primary hover:border-primary/50 transition-colors text-[12px] font-semibold">
+            <span class="material-symbols-outlined text-[16px]">download</span>
+            <span class="hidden md:inline">Ekspor</span>
+          </button>
+          <div id="export-dropdown" class="hidden absolute right-0 mt-1.5 w-52 bg-surface border border-outline-subtle rounded-[8px] shadow-xl py-1 z-50">
+            <button id="btn-dl-geojson" type="button" class="w-full text-left px-3 py-2 text-[12px] hover:bg-surface-container-high flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-primary">public</span>
+              <span>GeoJSON Prediksi (<span id="dl-year-label">2024</span>)</span>
+            </button>
+            <button id="btn-dl-csv" type="button" class="w-full text-left px-3 py-2 text-[12px] hover:bg-surface-container-high flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-tertiary">table_view</span>
+              <span>CSV Tren 2019–2025</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Methodology Info -->
+        <button id="btn-info-modal" type="button" title="Metodologi & Informasi TA"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-[6px] bg-ground border border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[17px]">info</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE BODY -->
+    <main class="flex-1 flex items-stretch overflow-hidden min-h-0">
+
+      <!-- 2. FAR-LEFT SLIM ICON RAIL (52px) -->
+      <nav aria-label="Navigasi Utama" class="w-[52px] shrink-0 bg-surface border-r border-outline py-3 flex flex-col items-center gap-2 z-20">
+        <button id="rail-home" type="button" title="Reset Tampilan Peta Delanggu"
+          class="rail-btn w-9 h-9 rounded-[6px] bg-primary-container text-primary flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined text-[19px]">home</span>
+        </button>
+        <button id="rail-layers" type="button" title="Lapisan Peta & Basemap"
+          class="rail-btn w-9 h-9 rounded-[6px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined text-[19px]">layers</span>
+        </button>
+        <button id="rail-years" type="button" title="Bar Cepat Tahun 2019–2025"
+          class="rail-btn w-9 h-9 rounded-[6px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined text-[19px]">calendar_today</span>
+        </button>
+        <button id="rail-analytics" type="button" title="Tab Riwayat & Evaluasi Model"
+          class="rail-btn w-9 h-9 rounded-[6px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined text-[19px]">analytics</span>
+        </button>
+      </nav>
+
+      <!-- 3. CENTER FULL-BLEED LEAFLET MAP CANVAS -->
+      <section aria-label="Peta Spasial Kabupaten Klaten" class="flex-1 relative bg-ground overflow-hidden min-w-0">
+        <div id="map"></div>
+
+        <!-- Top-Left Controls: Zoom + Layers + GADM Kecamatan Dropdown -->
+        <div class="absolute top-3 left-3 z-[900] flex items-start gap-2">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-col bg-surface/95 backdrop-blur border border-outline-subtle rounded-[6px] overflow-hidden shadow-lg">
+              <button id="map-zoom-in" type="button" title="Perbesar"
+                class="w-8 h-8 flex items-center justify-center text-on-surface hover:bg-surface-container-high border-b border-outline">
+                <span class="material-symbols-outlined text-[16px]">add</span>
+              </button>
+              <button id="map-zoom-out" type="button" title="Perkecil"
+                class="w-8 h-8 flex items-center justify-center text-on-surface hover:bg-surface-container-high">
+                <span class="material-symbols-outlined text-[16px]">remove</span>
+              </button>
+            </div>
+            <button id="map-layers-btn" type="button" title="Pengaturan Lapisan Peta"
+              class="w-8 h-8 rounded-[6px] bg-surface/95 backdrop-blur border border-outline-subtle flex items-center justify-center text-on-surface-variant hover:text-on-surface shadow-lg">
+              <span class="material-symbols-outlined text-[16px]">layers</span>
+            </button>
+          </div>
+
+          <!-- GADM Kecamatan Dropdown Pill -->
+          <div class="relative">
+            <button id="kec-dropdown-btn" type="button"
+              class="bg-surface/95 backdrop-blur border border-outline-subtle hover:border-primary/60 rounded-[6px] px-3 py-1.5 flex items-center gap-3 shadow-lg transition-colors text-left">
+              <div class="flex flex-col">
+                <div class="flex items-center gap-1.5">
+                  <span id="kec-active-name" class="font-label font-semibold text-[12px] text-on-surface leading-tight">Delanggu</span>
+                  <span id="kec-active-badge" class="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-mono text-[9px] font-semibold">- Klaster</span>
+                </div>
+                <span id="kec-active-sub" class="font-body text-[11px] text-on-surface-variant leading-tight">Kab. Klaten (GADM 4.1)</span>
+              </div>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+            </button>
+
+            <!-- Dropdown Menu (26 Kecamatan Klaten) -->
+            <div id="kec-dropdown-menu" class="hidden absolute left-0 mt-1.5 w-72 bg-surface/98 backdrop-blur border border-outline-subtle rounded-[8px] shadow-2xl overflow-hidden z-[1100]">
+              <div class="p-2 border-b border-outline">
+                <input id="kec-search-input" type="search" placeholder="Filter 26 kecamatan Klaten..."
+                  class="w-full h-7 bg-ground border border-outline rounded-[5px] px-2.5 text-[11px] text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0" />
+              </div>
+              <div id="kec-list-container" class="max-h-72 overflow-y-auto divide-y divide-outline/60"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layer & Basemap Popover -->
+        <div id="layer-popover" class="hidden absolute top-24 left-12 z-[1050] w-64 bg-surface/98 backdrop-blur border border-outline-subtle rounded-[8px] p-3 shadow-2xl">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-outline">
+            <span class="font-headline font-semibold text-[12px]">Lapisan & Peta Dasar</span>
+            <button id="btn-close-layers" type="button" class="text-on-surface-variant hover:text-on-surface">
+              <span class="material-symbols-outlined text-[15px]">close</span>
+            </button>
+          </div>
+          <div class="space-y-1.5 text-[12px] mb-3">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-primary inline-block"></span>Rojolele Srinuk</span>
+              <input id="chk-srinuk" type="checkbox" checked class="rounded bg-ground border-outline-subtle text-primary focus:ring-0" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-secondary inline-block"></span>Inpari 32</span>
+              <input id="chk-inpari" type="checkbox" checked class="rounded bg-ground border-outline-subtle text-secondary focus:ring-0" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-non-sawah-slate inline-block"></span>Non-Sawah</span>
+              <input id="chk-nonsawah" type="checkbox" checked class="rounded bg-ground border-outline-subtle text-slate-400 focus:ring-0" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm border border-tertiary inline-block"></span>Batas GADM Klaten</span>
+              <input id="chk-gadm" type="checkbox" checked class="rounded bg-ground border-outline-subtle text-tertiary focus:ring-0" />
+            </label>
+          </div>
+          <div class="pt-2 border-t border-outline space-y-1 text-[11px]">
+            <div class="text-on-surface-variant font-semibold mb-1">Peta Dasar</div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="basemap" value="hybrid" checked class="text-primary bg-ground border-outline-subtle focus:ring-0" />
+              <span>Google Satellite Hybrid</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="basemap" value="roadmap" class="text-primary bg-ground border-outline-subtle focus:ring-0" />
+              <span>Google Roadmap</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="basemap" value="dark" class="text-primary bg-ground border-outline-subtle focus:ring-0" />
+              <span>CartoDB Dark Matter</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Top-Right Compact Map Tools -->
+        <div class="absolute top-3 right-3 z-[900] flex items-center gap-1.5">
+          <button id="map-reset-btn" type="button" title="Pusatkan ke Kecamatan Aktif"
+            class="w-8 h-8 rounded-[6px] bg-surface/95 backdrop-blur border border-outline-subtle flex items-center justify-center text-on-surface-variant hover:text-on-surface shadow-lg">
+            <span class="material-symbols-outlined text-[16px]">my_location</span>
+          </button>
+          <button id="map-fullscreen-btn" type="button" title="Layar Penuh"
+            class="w-8 h-8 rounded-[6px] bg-surface/95 backdrop-blur border border-outline-subtle flex items-center justify-center text-on-surface-variant hover:text-on-surface shadow-lg">
+            <span class="material-symbols-outlined text-[16px]">fullscreen</span>
+          </button>
+        </div>
+
+        <!-- Non-Delanggu GADM Notice Banner (hidden when Delanggu active) -->
+        <div id="gadm-notice-banner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-[950] max-w-md bg-surface/95 backdrop-blur border border-secondary/50 rounded-[8px] px-3.5 py-2 shadow-xl flex items-center gap-3">
+          <span class="material-symbols-outlined text-[18px] text-secondary shrink-0">travel_explore</span>
+          <div class="text-[11px] leading-snug">
+            <div class="font-semibold text-on-surface"><span id="notice-kec-name">Kecamatan</span> — Batas GADM 4.1 (<span id="notice-kec-ha">0</span> Ha)</div>
+            <div class="text-on-surface-variant">Inferensi <span id="notice-cluster-count">0</span> klaster SNIC (poligon GADM) saat ini aktif untuk <b>Kecamatan Delanggu</b>.</div>
+          </div>
+          <button id="btn-back-delanggu" type="button" class="shrink-0 px-2 py-1 rounded bg-primary text-ground font-semibold text-[11px] hover:opacity-90">
+            Ke Delanggu
+          </button>
+        </div>
+
+        <!-- Quick Multi-Year Strip (Top-Center of Map, Always Visible) -->
+        <div id="quick-year-bar" class="absolute top-3 left-1/2 -translate-x-1/2 z-[900] bg-surface/90 backdrop-blur-md border border-outline-subtle/80 rounded-full p-1 shadow-[0_8px_24px_rgba(0,0,0,0.55)] flex items-center gap-0.5 whitespace-nowrap"></div>
+
+        <!-- Bottom-Left Floating Compact Legend -->
+        <div id="map-legend-card" class="absolute bottom-3 left-3 z-[900] bg-surface/92 backdrop-blur border border-outline-subtle rounded-[8px] px-3 py-2.5 shadow-xl w-[268px]">
+          <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-outline">
+            <span class="font-headline font-semibold text-[12px] text-on-surface">Legenda Delanggu</span>
+            <span id="legend-year-badge" class="font-mono text-[10px] text-primary font-semibold">2024 MK</span>
+          </div>
+          <div class="space-y-1.5 text-[11px]">
+            <button type="button" data-filter-layer="srinuk" class="legend-toggle w-full flex items-center justify-between hover:bg-surface-container-high/60 px-1 py-0.5 rounded transition-colors">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-primary"></span><span class="font-semibold text-on-surface">Rojolele Srinuk</span></span>
+              <span id="leg-srinuk-stat" class="font-mono text-[11px] text-primary tabular-nums">-</span>
+            </button>
+            <button type="button" data-filter-layer="inpari" class="legend-toggle w-full flex items-center justify-between hover:bg-surface-container-high/60 px-1 py-0.5 rounded transition-colors">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-secondary"></span><span>Inpari 32</span></span>
+              <span id="leg-inpari-stat" class="font-mono text-[11px] text-on-surface-variant tabular-nums">-</span>
+            </button>
+            <button type="button" data-filter-layer="nonsawah" class="legend-toggle w-full flex items-center justify-between hover:bg-surface-container-high/60 px-1 py-0.5 rounded transition-colors">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-non-sawah-slate"></span><span>Non-Sawah</span></span>
+              <span id="leg-nonsawah-stat" class="font-mono text-[11px] text-on-surface-variant tabular-nums">-</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. RIGHT ANALYTICS & YIELD SIMULATOR PANEL (360px) -->
+      <aside aria-label="Panel Fenologi dan Simulator" class="w-[360px] shrink-0 bg-surface border-l border-outline flex flex-col z-20 min-h-0">
+
+        <!-- Underline Tabs (exact Stitch 3-tab structure) -->
+        <div role="tablist" class="flex items-center border-b border-outline px-3 gap-5 shrink-0">
+          <button id="tab-btn-fenologi" role="tab" aria-selected="true" data-tab="fenologi"
+            class="tab-btn py-3 border-b-2 border-primary font-label font-semibold text-[12px] text-primary whitespace-nowrap">
+            Fenologi &amp; Panen
+          </button>
+          <button id="tab-btn-detail" role="tab" aria-selected="false" data-tab="detail"
+            class="tab-btn py-3 border-b-2 border-transparent font-label font-semibold text-[12px] text-on-surface-variant hover:text-on-surface whitespace-nowrap">
+            Detail Klaster
+          </button>
+          <button id="tab-btn-riwayat" role="tab" aria-selected="false" data-tab="riwayat"
+            class="tab-btn py-3 border-b-2 border-transparent font-label font-semibold text-[12px] text-on-surface-variant hover:text-on-surface whitespace-nowrap">
+            Riwayat
+          </button>
+        </div>
+
+        <!-- TAB 1: FENOLOGI & PANEN -->
+        <div id="tab-panel-fenologi" class="tab-panel p-3 flex flex-col gap-3 overflow-y-auto flex-1 min-h-0">
+
+          <!-- Card 1: Kurva Fenologi EVI -->
+          <section class="bg-surface-container border border-outline rounded-[10px] p-3 flex flex-col gap-2">
+            <header class="flex items-center justify-between">
+              <h2 class="font-headline font-semibold text-[14px] text-on-surface">Kurva Fenologi EVI</h2>
+              <span id="curve-class-badge" class="px-2 py-0.5 rounded bg-primary/15 text-primary font-mono text-[10px] font-semibold">Rojolele Srinuk</span>
+            </header>
+            <div class="flex items-center justify-between text-[11px] font-mono tabular-nums">
+              <span id="curve-cluster-id" class="text-primary">Klaster #-</span>
+              <span id="curve-peak-evi" class="text-on-surface-variant">Puncak: -</span>
+            </div>
+            <div class="h-[158px] w-full relative">
+              <canvas id="chart-evi-curve"></canvas>
+            </div>
+          </section>
+
+          <!-- Card 2: Yield Simulator (Stitch style) -->
+          <section class="bg-surface-container border border-outline rounded-[10px] p-3 flex flex-col gap-2.5">
+            <header class="flex items-center justify-between">
+              <h2 class="font-headline font-semibold text-[14px] text-on-surface">Yield Simulator</h2>
+              <span id="sim-year-pill" class="font-mono text-[10px] text-tertiary bg-tertiary/10 border border-tertiary/30 px-1.5 py-0.5 rounded">2024 MK</span>
+            </header>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] text-on-surface">Produktivitas Srinuk (Ton/Ha)</span>
+                <select id="sim-unit-select" aria-label="Mode tampilan estimasi"
+                  class="bg-ground border border-outline rounded-[5px] px-2 py-0.5 font-mono text-[11px] text-on-surface focus:border-primary focus:ring-0">
+                  <option value="ha" selected>Ha (Srinuk)</option>
+                  <option value="total">Total Sawah</option>
+                </select>
+              </div>
+              <input id="sim-prod-slider" type="range" min="6.3" max="8.4" value="7.5" step="0.1"
+                class="w-full h-1.5 bg-surface-container-high rounded-full appearance-none cursor-pointer accent-primary" />
+              <div class="flex items-center justify-between font-mono text-[10px] text-on-surface-variant tabular-nums">
+                <span>6,3</span>
+                <span id="sim-prod-val" class="text-primary font-semibold">7,5 Ton/Ha</span>
+                <span>8,4</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-on-surface-variant">Rendemen Beras Giling</span>
+                <span id="sim-rendemen-val" class="font-mono text-tertiary font-semibold">65%</span>
+              </div>
+              <input id="sim-rendemen-slider" type="range" min="60" max="70" value="65" step="1"
+                class="w-full h-1.5 bg-surface-container-high rounded-full appearance-none cursor-pointer accent-tertiary" />
+            </div>
+
+            <div class="pt-2 border-t border-outline grid grid-cols-2 gap-2">
+              <div class="bg-ground border border-outline rounded-[6px] p-2">
+                <div id="sim-gkg-label" class="text-[10px] text-on-surface-variant">Est. GKG (157,4 Ha)</div>
+                <div id="sim-gkg-out" class="font-mono font-bold text-[13px] text-primary tabular-nums mt-0.5">1.180,5 Ton</div>
+              </div>
+              <div class="bg-ground border border-outline rounded-[6px] p-2">
+                <div class="text-[10px] text-on-surface-variant">Est. Beras Konsumsi</div>
+                <div id="sim-beras-out" class="font-mono font-bold text-[13px] text-tertiary tabular-nums mt-0.5">767,3 Ton</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] bg-ground/70 border border-outline rounded-[6px] px-2.5 py-1.5">
+              <span class="text-on-surface-variant">Valuasi Ekonomi Srinuk</span>
+              <span id="sim-ekonomi-out" class="font-mono font-semibold text-secondary tabular-nums">Rp 15,35 Miliar</span>
+            </div>
+          </section>
+
+          <!-- Card 3: Perkembangan Srinuk 2019-2025 -->
+          <section class="bg-surface-container border border-outline rounded-[10px] p-3 flex flex-col gap-2">
+            <header class="flex items-center justify-between">
+              <h2 class="font-headline font-semibold text-[14px] text-on-surface">Perkembangan Srinuk (2019–2025)</h2>
+              <span class="text-[10px] text-on-surface-variant">Klik bar</span>
+            </header>
+            <div class="h-[155px] w-full relative">
+              <canvas id="chart-multiyear"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: DETAIL KLASTER -->
+        <div id="tab-panel-detail" class="tab-panel hidden p-3 flex-col gap-3 overflow-y-auto flex-1 min-h-0">
+          <section class="bg-surface-container border border-outline rounded-[10px] p-3 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-outline pb-2">
+              <div>
+                <div class="text-[10px] text-on-surface-variant uppercase">Identitas Klaster SNIC</div>
+                <div id="det-cid" class="font-mono font-bold text-[15px] text-on-surface">#-</div>
+              </div>
+              <span id="det-badge" class="px-2 py-0.5 rounded bg-primary/20 text-primary font-mono text-[11px] font-semibold">-</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="bg-ground border border-outline rounded p-2">
+                <div class="text-on-surface-variant text-[10px]">Luas Poligon</div>
+                <div id="det-area" class="font-mono font-semibold text-on-surface mt-0.5">-</div>
+              </div>
+              <div class="bg-ground border border-outline rounded p-2">
+                <div class="text-on-surface-variant text-[10px]">Puncak / Amplitudo</div>
+                <div id="det-evi" class="font-mono font-semibold text-on-surface mt-0.5">-</div>
+              </div>
+              <div class="bg-ground border border-outline rounded p-2">
+                <div class="text-on-surface-variant text-[10px]">DTW Srinuk vs Inpari</div>
+                <div id="det-dtw" class="font-mono font-semibold text-tertiary mt-0.5">-</div>
+              </div>
+              <div class="bg-ground border border-outline rounded p-2">
+                <div class="text-on-surface-variant text-[10px]">Est. Panen Petak</div>
+                <div id="det-yield" class="font-mono font-semibold text-primary mt-0.5">-</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-surface-container border border-outline rounded-[10px] p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline font-semibold text-[13px]">Riwayat Prediksi Klaster (2019–2025)</h3>
+              <span class="text-[10px] text-on-surface-variant">Klik tahun</span>
+            </div>
+            <div id="det-history-chips" class="grid grid-cols-2 gap-1.5 text-[11px]"></div>
+          </section>
+        </div>
+
+        <!-- TAB 3: RIWAYAT & MODEL -->
+        <div id="tab-panel-riwayat" class="tab-panel hidden p-3 flex-col gap-3 overflow-y-auto flex-1 min-h-0">
+          <section class="bg-surface-container border border-outline rounded-[10px] p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline font-semibold text-[13px]">Rekap Tahunan Delanggu (MK)</h3>
+              <span class="text-[10px] text-on-surface-variant">Klik baris</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] text-left">
+                <thead class="text-[10px] text-on-surface-variant border-b border-outline">
+                  <tr>
+                    <th class="py-1.5">Thn</th>
+                    <th class="py-1.5 text-right">Srinuk</th>
+                    <th class="py-1.5 text-right">GKG</th>
+                    <th class="py-1.5 text-right">Beras</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body" class="divide-y divide-outline/60 font-mono text-[11px]"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="bg-surface-container border border-outline rounded-[10px] p-3 space-y-2">
+            <h3 class="font-headline font-semibold text-[13px]">Benchmark 6 Model (5-Fold CV)</h3>
+            <div id="model-benchmark-list" class="space-y-1.5 text-[11px]"></div>
+          </section>
+        </div>
+
+      </aside>
+    </main>
+  </div>
+
+  <!-- METHODOLOGY MODAL -->
+  <div id="info-modal" class="hidden fixed inset-0 z-[2000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-outline-subtle rounded-[12px] max-w-lg w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-outline pb-2.5">
+        <h3 class="font-headline font-bold text-[15px] text-on-surface">Metodologi SRINUK-GIS (Agro-TWDTW)</h3>
+        <button id="btn-close-modal" type="button" class="text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="text-[12px] text-on-surface-variant space-y-2 leading-relaxed">
+        <p><b class="text-on-surface">Segmentasi SNIC:</b> Citra Sentinel-2 (10m) di dalam poligon batas resmi GADM 4.1 Kecamatan Delanggu disegmentasi menjadi <b id="modal-cluster-count">- klaster superpixel</b> optimal (<span id="modal-snic-params"><i>size</i>=9, <i>compactness</i>=25</span>).</p>
+        <p><b class="text-on-surface">Klasifikasi Dua Tahap:</b> Tahap 1 memisahkan lahan sawah aktif vs non-sawah (Amplitudo EVI &ge; 0,18; Puncak &ge; 0,38). Tahap 2 mencocokkan kurva fenologi terhadap template MK menggunakan Sakoe-Chiba DTW (<i>r</i>=4) dengan margin terkalibrasi.</p>
+        <p><b class="text-on-surface">Multi-Tahun &amp; GADM:</b> Prediksi 2019–2025 telah diprakomputasi agar perpindahan tahun serta simulasi produksi berjalan instan. Dropdown GADM 4.1 memuat 26 kecamatan di Kabupaten Klaten.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
